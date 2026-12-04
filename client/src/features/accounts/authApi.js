@@ -40,3 +40,36 @@ export async function loginUser({ email, password }) {
     if (!res.ok) throw new Error(data.error || 'Login failed');
     return data;
 }
+
+export async function forgotPassword(email) {
+    const res = await fetch('/api/accounts/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to request password reset');
+    return data;
+}
+
+export async function resetPassword({ token, newPassword }) {
+    const res = await fetch('/api/accounts/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to reset password');
+    return data;
+}
+
+export async function updateProfile({ userId, username, email, currentPassword, newPassword }) {
+    const res = await fetch('/api/accounts/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, username, email, currentPassword, newPassword }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update profile');
+    return data;
+}
