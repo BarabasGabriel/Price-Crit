@@ -1,4 +1,5 @@
 import ThemeSwitch from './ThemeSwitch.jsx';
+import SearchBox from '../features/catalogue/SearchBox.jsx';
 import './Header.css';
 
 export default function Header({ currentView, onViewChange, currentUser }) {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Header from './components/Header.jsx';
 import Shelf from './components/Shelf.jsx';
 import AccountAuth from './features/accounts/AccountAuth.jsx';
+import SearchResults from './features/catalogue/SearchResults.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -13,6 +14,14 @@ const SHELVES = [
 export default function App() {
     const [currentView, setCurrentView] = useState('deals');
     const [currentUser, setCurrentUser] = useState(null);
+    if (window.location.pathname === '/search') {
+        return (
+            <>
+                <Header />
+                <SearchResults />
+            </>
+        );
+    }
 
     return (
         <>
