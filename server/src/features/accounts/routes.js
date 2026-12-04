@@ -18,6 +18,9 @@ import {
     authenticateUser,
     regenerateVerificationToken,
     getUserById,
+    requestPasswordReset,
+    resetPassword,
+    updateUserProfile,
 } from './userDb.js';
 
 const router = Router();
@@ -116,6 +119,70 @@ router.post('/login', (req, res) => {
         message: 'Login successful.',
         user,
     });
+});
+
+// ==================== PASSWORD RESET & PROFILE EDIT (5.2) ====================
+
+// POST /api/accounts/forgot-password - Request a password reset link
+router.post('/forgot-password', (req, res) => {
+    const { email } = req.body;
+    if (!email || !email.includes('@')) {
+        return res.status(400).json({ error: 'A valid email address is required.' });
+    }
+
+    try {
+        const result = requestPasswordReset(email);
+        const host = req.get('host') || 'localhost:5173';
+        const protocol = req.protocol === 'https' ? 'https' : 'http';
+        const resetLink = `${protocol}://${host}/#reset-password=${result.resetToken}`;
+
+        res.json({
+            message: 'Password reset link generated.',
+            resetToken: result.resetToken,
+            resetLink,
+        });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// POST /api/accounts/reset-password - Reset password with token
+router.post('/reset-password', (req, res) => {
+    const { token, newPassword } = req.body;
+    if (!token) {
+        return res.status(400).json({ error: 'Reset token is required.' });
+    }
+    if (!newPassword || newPassword.length < 6) {
+        return res.status(400).json({ error: 'New password must be at least 6 characters long.' });
+    }
+
+    try {
+        const user = resetPassword(token, newPassword);
+        res.json({
+            message: 'Password has been reset successfully. You can now sign in.',
+            user,
+        });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// PATCH /api/accounts/profile - Edit user profile (username, email, or password)
+router.patch('/profile', (req, res) => {
+    const { userId, username, email, currentPassword, newPassword } = req.body;
+    if (!userId) {
+        return res.status(400).json({ error: 'User ID is required.' });
+    }
+
+    try {
+        const user = updateUserProfile(userId, { username, email, currentPassword, newPassword });
+        res.json({
+            message: 'Profile updated successfully.',
+            user,
+        });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
 });
 
 // GET /api/accounts/profile/:id - Get user profile

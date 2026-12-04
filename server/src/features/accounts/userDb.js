@@ -200,3 +200,109 @@ export function getUserById(id) {
         verifiedAt: user.verifiedAt,
     };
 }
+
+/**
+ * Generates a password reset token (valid for 1 hour) for an existing account.
+ */
+export function requestPasswordReset(email) {
+    const data = loadData();
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = data.users.find((u) => u.email === normalizedEmail);
+
+    if (!user) {
+        throw new Error('Account not found.');
+    }
+
+    const resetToken = randomBytes(32).toString('hex');
+    user.resetToken = resetToken;
+    user.resetTokenExpiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+    saveData(data);
+
+    return {
+        email: user.email,
+        resetToken,
+    };
+}
+
+/**
+ * Resets a user's password using a valid, non-expired reset token.
+ */
+export function resetPassword(token, newPassword) {
+    const data = loadData();
+    const user = data.users.find((u) => u.resetToken === token);
+
+    if (!user || !user.resetTokenExpiresAt || new Date(user.resetTokenExpiresAt) < new Date()) {
+        throw new Error('Invalid or expired password reset token.');
+    }
+
+    user.passwordHash = hashPassword(newPassword);
+    user.resetToken = null;
+    user.resetTokenExpiresAt = null;
+
+    saveData(data);
+
+    return {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        isVerified: user.isVerified,
+    };
+}
+
+/**
+ * Updates a user's profile (username, email, and/or password).
+ */
+export function updateUserProfile(id, { username, email, currentPassword, newPassword }) {
+    const data = loadData();
+    const user = data.users.find((u) => u.id === id);
+
+    if (!user) {
+        throw new Error('User not found.');
+    }
+
+    if (username !== undefined) {
+        const trimmedUsername = username.trim();
+        if (!trimmedUsername) {
+            throw new Error('Username cannot be empty.');
+        }
+        user.username = trimmedUsername;
+    }
+
+    if (email !== undefined) {
+        const normalizedEmail = email.trim().toLowerCase();
+        if (!normalizedEmail || !normalizedEmail.includes('@')) {
+            throw new Error('A valid email address is required.');
+        }
+        if (normalizedEmail !== user.email) {
+            const existing = data.users.find((u) => u.email === normalizedEmail && u.id !== id);
+            if (existing) {
+                throw new Error('An account with this email already exists.');
+            }
+            user.email = normalizedEmail;
+            user.isVerified = false;
+            user.verifiedAt = null;
+            user.verificationToken = randomBytes(32).toString('hex');
+            user.tokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        }
+    }
+
+    if (newPassword) {
+        if (!currentPassword || !verifyPassword(currentPassword, user.passwordHash)) {
+            throw new Error('Current password is incorrect.');
+        }
+        if (newPassword.length < 6) {
+            throw new Error('New password must be at least 6 characters long.');
+        }
+        user.passwordHash = hashPassword(newPassword);
+    }
+
+    saveData(data);
+
+    return {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        isVerified: user.isVerified,
+    };
+}
