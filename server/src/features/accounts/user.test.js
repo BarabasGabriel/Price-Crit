@@ -124,6 +124,9 @@ describe('Password Reset & Profile Edit Service (5.2)', () => {
 
         // Reset token cannot be reused
         assert.throws(() => resetPassword(resetToken, 'anotherPass'), /Invalid or expired/);
+
+        // Cannot request password reset for an account not in the database
+        assert.throws(() => requestPasswordReset('notindb@example.com'), /Account not found/);
     });
 
     it('updates username, email, and password in profile', () => {
