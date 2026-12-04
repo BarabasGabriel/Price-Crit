@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Header from './components/Header.jsx';
 import Shelf from './components/Shelf.jsx';
+import Wishlists from './features/accounts/Wishlists.jsx';
 import AccountAuth from './features/accounts/AccountAuth.jsx';
 import SearchResults from './features/catalogue/SearchResults.jsx';
 
@@ -31,11 +32,15 @@ export default function App() {
                 currentUser={currentUser}
             />
             <main className="page">
-                {currentView === 'deals' ? (
+                {currentView === 'deals' && (
                     SHELVES.map((shelf) => (
                         <Shelf key={shelf.title} title={shelf.title} query={shelf.query} />
                     ))
-                ) : (
+                )}
+                {currentView === 'wishlists' && (
+                    <Wishlists />
+                )}
+                {currentView === 'account' && (
                     <AccountAuth
                         currentUser={currentUser}
                         onUserChange={setCurrentUser}
