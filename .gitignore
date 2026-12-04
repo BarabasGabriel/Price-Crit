@@ -150,5 +150,6 @@ vite.config.ts.timestamp-*
 
 .vs/
 
-# Local SQLite database (created by the server)
+data/
 server/data/
+
