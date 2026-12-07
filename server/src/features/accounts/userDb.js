@@ -306,3 +306,18 @@ export function updateUserProfile(id, { username, email, currentPassword, newPas
         isVerified: user.isVerified,
     };
 }
+
+
+/**
+ * Deletes an account after checking its password (5.2).
+ */
+export function deleteUser(id, password) {
+    const data = loadData();
+    const index = data.users.findIndex((u) => u.id === id);
+    if (index === -1) throw new Error('Account not found.');
+    if (!password || !verifyPassword(password, data.users[index].passwordHash)) {
+        throw new Error('That password is not correct.');
+    }
+    data.users.splice(index, 1);
+    saveData(data);
+}

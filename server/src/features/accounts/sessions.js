@@ -49,3 +49,13 @@ export function deleteSession(token) {
     delete sessions[token];
     saveSessions(sessions);
 }
+
+
+// Signs the account out everywhere, used when it is deleted.
+export function deleteSessionsOf(userId) {
+    const sessions = loadSessions();
+    for (const [token, session] of Object.entries(sessions)) {
+        if (session.userId === userId) delete sessions[token];
+    }
+    saveSessions(sessions);
+}

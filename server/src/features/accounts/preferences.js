@@ -56,3 +56,12 @@ export function deliveryTime(frequency, now = new Date()) {
     if (!(next.getDay() === 1 && next > now)) next.setDate(next.getDate() + daysToMonday);
     return next;
 }
+
+
+// Removes an account's preferences, used when it is deleted.
+export function deletePreferences(userId) {
+    const all = loadAll();
+    if (!(userId in all)) return;
+    delete all[userId];
+    writeFileSync(getDbFile(), JSON.stringify(all, null, 2), 'utf8');
+}
