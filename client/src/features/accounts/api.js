@@ -75,3 +75,15 @@ export async function moveGameBetweenWishlistsApi(sourceListId, targetWishlistId
     if (!res.ok) throw new Error('Failed to move game');
     return res.json();
 }
+
+export async function fetchNotifications() {
+    const res = await fetch('/api/accounts/notifications', { headers: authHeaders() });
+    if (!res.ok) throw new Error('Failed to load notifications');
+    return res.json();
+}
+
+export async function markNotificationsReadApi() {
+    const res = await fetch('/api/accounts/notifications/read', { method: 'POST', headers: authHeaders() });
+    if (!res.ok) throw new Error('Failed to mark notifications as read');
+    return res.json();
+}

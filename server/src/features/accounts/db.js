@@ -41,6 +41,8 @@ function saveData(data) {
     writeFileSync(getDbFile(), JSON.stringify(data, null, 2), 'utf8');
 }
 
+export const ALERT_TYPES = ['target', 'low', 'discount'];
+
 function defaultWishlist(ownerId) {
     return {
         id: `list-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -123,6 +125,10 @@ export function addGameToWishlist(listId, game) {
         currentPrice: game.currentPrice !== undefined ? Number(game.currentPrice) : null,
         regularPrice: game.regularPrice !== undefined ? Number(game.regularPrice) : null,
         targetPrice: game.targetPrice !== undefined && game.targetPrice !== null ? Number(game.targetPrice) : null,
+        // What triggers an alert: 'target' (at or under the target price), 'low' (new all-time low) or 'discount' (any sale).
+        alertType: ALERT_TYPES.includes(game.alertType) ? game.alertType : 'target',
+        lowestSeen: game.lowestPrice !== undefined && game.lowestPrice !== null ? Number(game.lowestPrice) : null,
+        alertedPrice: null,
         note: game.note ? String(game.note) : '',
         url: game.url || '',
         addedAt: new Date().toISOString(),
@@ -133,6 +139,8 @@ export function addGameToWishlist(listId, game) {
         wishlist.items[existingIndex] = {
             ...wishlist.items[existingIndex],
             targetPrice: newItem.targetPrice ?? wishlist.items[existingIndex].targetPrice,
+            alertType: game.alertType ? newItem.alertType : wishlist.items[existingIndex].alertType,
+            alertedPrice: null,
             note: newItem.note || wishlist.items[existingIndex].note,
             currentPrice: newItem.currentPrice ?? wishlist.items[existingIndex].currentPrice,
             regularPrice: newItem.regularPrice ?? wishlist.items[existingIndex].regularPrice,
@@ -158,6 +166,12 @@ export function updateGameInWishlist(listId, itemId, updates) {
 
     if (updates.targetPrice !== undefined) {
         item.targetPrice = updates.targetPrice === null || updates.targetPrice === '' ? null : Number(updates.targetPrice);
+        // A new target price can alert again.
+        item.alertedPrice = null;
+    }
+    if (ALERT_TYPES.includes(updates.alertType)) {
+        item.alertType = updates.alertType;
+        item.alertedPrice = null;
     }
     if (updates.note !== undefined) {
         item.note = String(updates.note);
@@ -200,4 +214,12 @@ export function moveGameBetweenWishlists(sourceListId, targetListId, itemId) {
     targetList.items.push(item);
     saveData(data);
     return item;
+}
+
+// Lets the price alerts read and update every wishlist in one go, then saves the file once.
+export function changeAllWishlists(change) {
+    const data = loadData();
+    const result = change(data.wishlists);
+    saveData(data);
+    return result;
 }

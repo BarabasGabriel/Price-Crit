@@ -1,5 +1,6 @@
 import ThemeSwitch from './ThemeSwitch.jsx';
 import SearchBox from '../features/catalogue/SearchBox.jsx';
+import NotificationBell from '../features/accounts/NotificationBell.jsx';
 import './Header.css';
 
 export default function Header({ currentView, onViewChange, currentUser }) {
@@ -56,6 +57,7 @@ export default function Header({ currentView, onViewChange, currentUser }) {
                         )}
                     </button>
                 </nav>
+                {currentUser && <NotificationBell />}
                 <ThemeSwitch />
             </div>
         </header>

@@ -16,6 +16,7 @@ export default function WishlistGameCard({
 
     const hasTargetPrice = item.targetPrice !== null && item.targetPrice !== undefined && item.targetPrice !== '';
     const hitsTarget = hasTargetPrice && item.currentPrice !== null && item.currentPrice <= Number(item.targetPrice);
+    const otherAlert = { low: 'Alert on a new all-time low', discount: 'Alert on any sale' }[item.alertType];
 
     const handleSave = (e) => {
         e.preventDefault();
@@ -62,7 +63,9 @@ export default function WishlistGameCard({
                 </div>
 
                 <div className="target-price-tag">
-                    {hasTargetPrice ? (
+                    {otherAlert ? (
+                        <span>{otherAlert}</span>
+                    ) : hasTargetPrice ? (
                         <span>Target: <strong>{ron.format(item.targetPrice)}</strong></span>
                     ) : (
                         <span style={{ color: 'var(--muted)', fontStyle: 'italic' }}>No target price</span>
