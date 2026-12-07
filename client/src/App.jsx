@@ -5,6 +5,7 @@ import Wishlists from './features/accounts/Wishlists.jsx';
 import AccountAuth from './features/accounts/AccountAuth.jsx';
 import SearchResults from './features/catalogue/SearchResults.jsx';
 import GamePage from './features/catalogue/GamePage.jsx';
+import PriceHistory from './features/price-history/PriceHistory.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -44,7 +45,7 @@ export default function App() {
         return (
             <>
                 <Header onViewChange={openView} currentUser={currentUser} />
-                <GamePage gameId={Number(gameMatch[1])} />
+                <GamePage gameId={Number(gameMatch[1])} renderHistory={(game) => <PriceHistory game={game} />} />
             </>
         );
     }
