@@ -7,6 +7,9 @@ import {
     regenerateVerificationToken,
     hashPassword,
     verifyPassword,
+    requestPasswordReset,
+    resetPassword,
+    updateUserProfile,
 } from './userDb.js';
 import { unlinkSync, existsSync } from 'node:fs';
 
@@ -97,5 +100,61 @@ describe('User Authentication & Verification Service (5.1)', () => {
 
         const verified = verifyUserEmail(regen.verificationToken);
         assert.equal(verified.isVerified, true);
+    });
+});
+
+describe('Password Reset & Profile Edit Service (5.2)', () => {
+
+    it('generates a password reset token and resets password', () => {
+        createUser({
+            email: 'reset@example.com',
+            username: 'ResetUser',
+            password: 'oldPassword123',
+        });
+
+        const { resetToken } = requestPasswordReset('reset@example.com');
+        assert.ok(resetToken && resetToken.length > 20);
+
+        const updated = resetPassword(resetToken, 'newPassword456');
+        assert.equal(updated.email, 'reset@example.com');
+
+        // Old password no longer works; new password works
+        assert.equal(authenticateUser('reset@example.com', 'oldPassword123'), null);
+        assert.ok(authenticateUser('reset@example.com', 'newPassword456'));
+
+        // Reset token cannot be reused
+        assert.throws(() => resetPassword(resetToken, 'anotherPass'), /Invalid or expired/);
+
+        // Cannot request password reset for an account not in the database
+        assert.throws(() => requestPasswordReset('notindb@example.com'), /Account not found/);
+    });
+
+    it('updates username, email, and password in profile', () => {
+        const user = createUser({
+            email: 'profile@example.com',
+            username: 'OldName',
+            password: 'myPassword123',
+        });
+        verifyUserEmail(user.verificationToken);
+
+        // Update username only
+        const afterName = updateUserProfile(user.id, { username: 'NewName' });
+        assert.equal(afterName.username, 'NewName');
+        assert.equal(afterName.isVerified, true);
+
+        // Update password with wrong current password fails
+        assert.throws(
+            () => updateUserProfile(user.id, { currentPassword: 'wrong', newPassword: 'newPassword999' }),
+            /Current password is incorrect/
+        );
+
+        // Update password with correct current password succeeds
+        updateUserProfile(user.id, { currentPassword: 'myPassword123', newPassword: 'newPassword999' });
+        assert.ok(authenticateUser('profile@example.com', 'newPassword999'));
+
+        // Update email resets verification status
+        const afterEmail = updateUserProfile(user.id, { email: 'newemail@example.com' });
+        assert.equal(afterEmail.email, 'newemail@example.com');
+        assert.equal(afterEmail.isVerified, false);
     });
 });
