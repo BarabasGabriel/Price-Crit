@@ -24,6 +24,7 @@ import {
 } from './userDb.js';
 import { createSession, getSessionUserId, deleteSession } from './sessions.js';
 import { checkAlerts, getNotifications, markNotificationsRead, startAlertTimer } from './alerts.js';
+import { getPreferences, savePreferences } from './preferences.js';
 
 const router = Router();
 
@@ -347,6 +348,20 @@ router.get('/notifications', (req, res) => {
 router.post('/notifications/read', (req, res) => {
     markNotificationsRead(req.userId);
     res.json({ ok: true });
+});
+
+// ==================== USER PREFERENCES (5.8) ====================
+
+router.use('/preferences', requireUser);
+
+// GET the signed-in account's preferred stores and alert frequency
+router.get('/preferences', (req, res) => {
+    res.json(getPreferences(req.userId));
+});
+
+// PUT { "stores": [1, 7], "frequency": "daily" } → save them
+router.put('/preferences', (req, res) => {
+    res.json(savePreferences(req.userId, req.body ?? {}));
 });
 
 // Wishlisted games are checked against their target prices while the API is running.

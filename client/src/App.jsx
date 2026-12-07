@@ -9,6 +9,7 @@ import PriceHistory from './features/price-history/PriceHistory.jsx';
 import WishlistButton from './features/accounts/WishlistButton.jsx';
 import { loadSession, saveSession } from './features/accounts/session.js';
 import { logoutUser } from './features/accounts/authApi.js';
+import Preferences from './features/accounts/Preferences.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -95,10 +96,13 @@ export default function App() {
                     )
                 )}
                 {currentView === 'account' && (
-                    <AccountAuth
-                        currentUser={currentUser}
-                        onUserChange={changeUser}
-                    />
+                    <>
+                        <AccountAuth
+                            currentUser={currentUser}
+                            onUserChange={changeUser}
+                        />
+                        {currentUser && <Preferences key={currentUser.id} />}
+                    </>
                 )}
             </main>
         </>

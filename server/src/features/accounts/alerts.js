@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import priceDb from '../price-history/db.js';
 import { changeAllWishlists } from './db.js';
+import { deliveryTime, getPreferences } from './preferences.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -37,14 +38,23 @@ function isAlertPrice(item, price, discount) {
     return item.targetPrice !== null && item.targetPrice !== undefined && price <= item.targetPrice;
 }
 
+// The cheapest of today's store prices, counting only the stores the owner chose (none chosen: every store).
+function cheapestIn(storePrices, preferredStores) {
+    if (!storePrices) return null;
+    const allowed = preferredStores.length === 0 ? storePrices : storePrices.filter((entry) => preferredStores.includes(entry.storeId));
+    return allowed.reduce((best, entry) => (best === null || entry.price < best.price ? entry : best), null);
+}
+
 // Updates each wishlisted game's price and returns the alerts to send.
 // A game alerts once when it qualifies, and again only if it gets even cheaper.
-export function applyPrices(wishlists, latestPrices) {
+// latestPrices: game id → that day's price at each store. storesOf: owner → preferred store ids.
+export function applyPrices(wishlists, latestPrices, storesOf = () => []) {
     const alerts = [];
     for (const list of wishlists) {
         if (!list.ownerId) continue;
+        const preferredStores = storesOf(list.ownerId);
         for (const item of list.items) {
-            const latest = latestPrices.get(Number(item.gameId));
+            const latest = cheapestIn(latestPrices.get(Number(item.gameId)), preferredStores);
             if (latest) item.currentPrice = latest.price;
             const price = item.currentPrice;
             if (price === null || price === undefined) continue;
@@ -74,42 +84,48 @@ export function applyPrices(wishlists, latestPrices) {
     return alerts;
 }
 
-// The cheapest store price of each game on the last day it was saved.
+// Every store's price of each game on the last day it was saved.
 const latestSaved = priceDb.prepare(`
-    SELECT g.cheapshark_game_id AS gameId, p.price_ron AS price, p.discount_percent AS discount, s.name AS store
+    SELECT g.cheapshark_game_id AS gameId, p.price_ron AS price, p.discount_percent AS discount, s.name AS store, s.cheapshark_store_id AS storeId
     FROM prices p
     JOIN games g ON g.id = p.game_id
     JOIN stores s ON s.id = p.store_id
     WHERE p.recorded_on = (SELECT MAX(recorded_on) FROM prices WHERE game_id = p.game_id)
-    ORDER BY p.price_ron DESC
 `);
 
 export function checkAlerts() {
-    // Sorted from expensive to cheap, so the cheapest store of each game is the one kept.
-    const latestPrices = new Map(latestSaved.all().map((row) => [row.gameId, row]));
-    const alerts = changeAllWishlists((wishlists) => applyPrices(wishlists, latestPrices));
+    const latestPrices = new Map();
+    for (const row of latestSaved.all()) {
+        if (!latestPrices.has(row.gameId)) latestPrices.set(row.gameId, []);
+        latestPrices.get(row.gameId).push(row);
+    }
+    const alerts = changeAllWishlists((wishlists) => applyPrices(wishlists, latestPrices, (userId) => getPreferences(userId).stores));
     if (alerts.length === 0) return 0;
 
     const notifications = loadNotifications();
-    const now = new Date().toISOString();
+    const now = new Date();
     for (const alert of alerts) {
-        notifications.push({ id: randomBytes(8).toString('hex'), ...alert, createdAt: now, read: false });
+        const showAt = deliveryTime(getPreferences(alert.userId).frequency, now);
+        notifications.push({ id: randomBytes(8).toString('hex'), ...alert, createdAt: showAt.toISOString(), read: false });
     }
     saveNotifications(notifications);
     return alerts.length;
 }
 
+// Alerts collected for a daily or weekly delivery stay hidden until their time comes.
 export function getNotifications(userId) {
+    const now = new Date();
     return loadNotifications()
-        .filter((notification) => notification.userId === userId)
+        .filter((notification) => notification.userId === userId && new Date(notification.createdAt) <= now)
         .reverse()
         .slice(0, 30);
 }
 
 export function markNotificationsRead(userId) {
     const notifications = loadNotifications();
+    const now = new Date();
     for (const notification of notifications) {
-        if (notification.userId === userId) notification.read = true;
+        if (notification.userId === userId && new Date(notification.createdAt) <= now) notification.read = true;
     }
     saveNotifications(notifications);
 }

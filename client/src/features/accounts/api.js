@@ -87,3 +87,20 @@ export async function markNotificationsReadApi() {
     if (!res.ok) throw new Error('Failed to mark notifications as read');
     return res.json();
 }
+
+
+export async function fetchPreferences() {
+    const res = await fetch('/api/accounts/preferences', { headers: authHeaders() });
+    if (!res.ok) throw new Error('Failed to load preferences');
+    return res.json();
+}
+
+export async function savePreferencesApi(preferences) {
+    const res = await fetch('/api/accounts/preferences', {
+        method: 'PUT',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(preferences),
+    });
+    if (!res.ok) throw new Error('Failed to save preferences');
+    return res.json();
+}
