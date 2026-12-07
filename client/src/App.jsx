@@ -12,6 +12,7 @@ import { logoutUser } from './features/accounts/authApi.js';
 import Preferences from './features/accounts/Preferences.jsx';
 import SteamImport from './features/accounts/SteamImport.jsx';
 import StorePage from './features/catalogue/StorePage.jsx';
+import DeleteAccount from './features/accounts/DeleteAccount.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -119,6 +120,7 @@ export default function App() {
                             onUserChange={changeUser}
                         />
                         {currentUser && <Preferences key={currentUser.id} />}
+                        {currentUser && <DeleteAccount />}
                     </>
                 )}
             </main>

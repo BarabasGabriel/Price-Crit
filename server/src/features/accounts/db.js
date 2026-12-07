@@ -223,3 +223,11 @@ export function changeAllWishlists(change) {
     saveData(data);
     return result;
 }
+
+
+// Removes every wishlist of an account, used when it is deleted.
+export function deleteWishlistsOf(ownerId) {
+    const data = loadData();
+    data.wishlists = data.wishlists.filter((w) => w.ownerId !== ownerId);
+    saveData(data);
+}

@@ -142,3 +142,8 @@ export function startAlertTimer() {
     check();
     setInterval(check, TEN_MINUTES).unref();
 }
+
+// Removes every alert of an account, used when it is deleted.
+export function deleteNotificationsOf(userId) {
+    saveNotifications(loadNotifications().filter((notification) => notification.userId !== userId));
+}

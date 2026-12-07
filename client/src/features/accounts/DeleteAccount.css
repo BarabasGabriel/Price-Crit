@@ -1,0 +1,102 @@
+/* Last thing on the account page, the same width as the cards above. */
+.delete-account {
+    max-width: 480px;
+    margin: -16px auto 56px;
+}
+
+.delete-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+    .delete-link:hover {
+        color: #e03131;
+    }
+
+.delete-open {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px 32px;
+    border: 1px solid color-mix(in srgb, #e03131 45%, var(--line));
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+    .delete-open h2 {
+        margin: 0;
+        font-size: 1.1rem;
+    }
+
+    .delete-open p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+    }
+
+.delete-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+    .delete-field input {
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+        font-weight: 400;
+    }
+
+.delete-open .delete-error {
+    color: #e03131;
+}
+
+.delete-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.delete-cancel,
+.delete-confirm {
+    padding: 8px 18px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.delete-cancel {
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--text);
+}
+
+.delete-confirm {
+    border: none;
+    background: #e03131;
+    color: #fff;
+}
+
+    .delete-confirm:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+@media (max-width: 520px) {
+    .delete-open {
+        padding: 20px 18px;
+    }
+}

@@ -115,3 +115,14 @@ export async function importSteamWishlistApi(profile, alertType) {
     if (!res.ok) throw new Error(data.error || "Steam didn't answer. Try again in a minute.");
     return data;
 }
+
+export async function deleteAccountApi(password) {
+    const res = await fetch('/api/accounts/account', {
+        method: 'DELETE',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Your account couldn't be deleted. Try again in a minute.");
+    return data;
+}

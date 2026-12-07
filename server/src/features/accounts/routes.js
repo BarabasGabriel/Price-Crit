@@ -26,6 +26,7 @@ import { createSession, getSessionUserId, deleteSession } from './sessions.js';
 import { checkAlerts, getNotifications, markNotificationsRead, startAlertTimer } from './alerts.js';
 import { getPreferences, savePreferences } from './preferences.js';
 import { readSteamWishlist } from './steamImport.js';
+import { deleteAccount } from './deleteAccount.js';
 
 const router = Router();
 
@@ -212,6 +213,16 @@ router.patch('/profile', (req, res) => {
             message: 'Profile updated successfully.',
             user,
         });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// DELETE /api/accounts/account { "password": "…" } - Delete the signed-in account and all its data
+router.delete('/account', requireUser, (req, res) => {
+    try {
+        deleteAccount(req.userId, req.body?.password);
+        res.json({ ok: true });
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
