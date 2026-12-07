@@ -6,6 +6,7 @@ import { getUsdToRon } from './exchangeRate.js';
 import { getSteamDetails } from './steam.js';
 import { toGamePage, toStoreMap } from './gamePage.js';
 import { GENRES, applyFilters, cheapestPerGame, readFilters } from './filters.js';
+import { STORE_SORTS, toStore, toStoreDeals } from './storePage.js';
 import db from '../price-history/db.js';
 
 const router = Router();
@@ -147,6 +148,25 @@ router.get('/game/:gameId', async (req, res) => {
     }
 
     res.json(toGamePage({ gameId, lookup, stores, rate, details, related }));
+});
+const STORE_PAGE_SIZE = 60;
+
+// GET /api/catalogue/store/7?sort=discount&page=0 → one store and the games it has on sale, 60 at a time
+router.get('/store/:storeId', async (req, res) => {
+    const storeId = Number(req.params.storeId);
+    if (!Number.isInteger(storeId) || storeId <= 0) return res.status(400).json({ error: 'That store id is not valid.' });
+    const sort = STORE_SORTS[req.query.sort] ? req.query.sort : 'discount';
+    const page = Math.max(0, Number.parseInt(req.query.page, 10) || 0);
+
+    const [stores, deals, rate] = await Promise.all([
+        cheapSharkGet('stores', {}),
+        cheapSharkGet('deals', { storeID: String(storeId), onSale: '1', sortBy: STORE_SORTS[sort], pageSize: String(STORE_PAGE_SIZE), pageNumber: String(page) }),
+        getUsdToRon().catch(() => null),
+    ]);
+    const store = stores.find((item) => Number(item.storeID) === storeId && item.isActive === 1);
+    if (!store) return res.status(404).json({ error: 'This store was not found.' });
+
+    res.json({ store: toStore(store), sort, page, hasMore: deals.length === STORE_PAGE_SIZE, deals: toStoreDeals(deals, rate) });
 });
 
 // Example: the stores CheapShark tracks → GET /api/catalogue/stores

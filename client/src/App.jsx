@@ -11,6 +11,7 @@ import { loadSession, saveSession } from './features/accounts/session.js';
 import { logoutUser } from './features/accounts/authApi.js';
 import Preferences from './features/accounts/Preferences.jsx';
 import SteamImport from './features/accounts/SteamImport.jsx';
+import StorePage from './features/catalogue/StorePage.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -38,6 +39,7 @@ export default function App() {
     const [wishlistsVersion, setWishlistsVersion] = useState(0);
     const path = window.location.pathname;
     const gameMatch = path.match(/^\/game\/(\d+)\/?$/);
+    const storeMatch = path.match(/^\/store\/(\d+)\/?$/);
 
     // Signing in saves the account in the browser; signing out removes it.
     const changeUser = (user) => {
@@ -55,6 +57,15 @@ export default function App() {
             <>
                 <Header onViewChange={openView} currentUser={currentUser} />
                 <SearchResults />
+            </>
+        );
+    }
+
+    if (storeMatch) {
+        return (
+            <>
+                <Header onViewChange={openView} currentUser={currentUser} />
+                <StorePage storeId={Number(storeMatch[1])} />
             </>
         );
     }
