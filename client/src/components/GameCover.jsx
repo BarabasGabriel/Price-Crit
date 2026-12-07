@@ -6,7 +6,7 @@ export default function GameCover({ game }) {
     const isFree = game.price === 0;
 
     return (
-        <a className="cover" href={game.url} target="_blank" rel="noreferrer">
+        <a className="cover" href={game.gameId ? `/game/${game.gameId}` : game.url} {...(game.gameId ? {} : { target: '_blank', rel: 'noreferrer' })}>
             <div className="cover-image">
                 <img
                     src={game.image}
