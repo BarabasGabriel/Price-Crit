@@ -5,6 +5,7 @@ import { cheapSharkGet } from './cheapshark.js';
 import { getUsdToRon } from './exchangeRate.js';
 import { getSteamDetails } from './steam.js';
 import { toGamePage, toStoreMap } from './gamePage.js';
+import { GENRES, applyFilters, cheapestPerGame, readFilters } from './filters.js';
 import db from '../price-history/db.js';
 
 const router = Router();
@@ -36,17 +37,46 @@ router.get('/search', async (req, res) => {
 
 const RESULTS_PER_PAGE = 12;
 
-// GET /api/catalogue/results?title=portal&sort=title&page=2 → one page of results, cards shaped like the deals
+// Steam details for many games at once, a few at a time so Steam doesn't refuse us. They are cached for a day.
+async function genresOf(appIds) {
+    const genres = new Map();
+    const queue = [...appIds];
+    const worker = async () => {
+        while (queue.length > 0) {
+            const appId = queue.shift();
+            const details = await getSteamDetails(appId).catch(() => null);
+            genres.set(appId, details?.genres ?? []);
+        }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    return genres;
+}
+
+// GET /api/catalogue/results?title=portal&sort=title&page=2&genre=RPG&store=1&minPrice=0&maxPrice=100&minDiscount=50&minRating=80
+// → one page of results, cards shaped like the deals
 router.get('/results', async (req, res) => {
     const title = String(req.query.title ?? '').trim();
     const sortByTitle = req.query.sort === 'title';
     const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const filters = readFilters(req.query);
     if (!title) return res.json({ results: [], page: 1, totalPages: 0, total: 0 });
 
-    const [games, rate] = await Promise.all([cheapSharkGet('games', { title, limit: '60' }), getUsdToRon().catch(() => null)]);
-    const sorted = [...games].sort((a, b) =>
-        sortByTitle ? (a.external ?? '').localeCompare(b.external ?? '') : Number(a.cheapest) - Number(b.cheapest),
-    );
+    // Every store's price for games matching the title: two pages of 60 cover most searches.
+    const dealQuery = (pageNumber) => ({ title, pageSize: '60', pageNumber: String(pageNumber), ...(filters.store ? { storeID: filters.store } : {}) });
+    const [first, second, rate] = await Promise.all([
+        cheapSharkGet('deals', dealQuery(0)),
+        cheapSharkGet('deals', dealQuery(1)).catch(() => []),
+        getUsdToRon().catch(() => null),
+    ]);
+
+    let games = applyFilters(cheapestPerGame([...first, ...second]), filters, rate);
+    if (filters.genre) {
+        const appIds = [...new Set(games.map((game) => Number(game.steamAppID)).filter(Boolean))];
+        const genres = await genresOf(appIds);
+        games = games.filter((game) => genres.get(Number(game.steamAppID))?.includes(filters.genre));
+    }
+
+    const sorted = games.sort((a, b) => (sortByTitle ? a.title.localeCompare(b.title) : Number(a.salePrice) - Number(b.salePrice)));
     const totalPages = Math.ceil(sorted.length / RESULTS_PER_PAGE);
     const page = Math.min(requestedPage, Math.max(totalPages, 1));
     const pageItems = sorted.slice((page - 1) * RESULTS_PER_PAGE, page * RESULTS_PER_PAGE);
@@ -56,19 +86,24 @@ router.get('/results', async (req, res) => {
         results: pageItems.map((game) => ({
             id: game.gameID,
             gameId: game.gameID,
-            title: game.external,
-            price: toRon(game.cheapest),
-            regularPrice: toRon(game.cheapest),
-            discount: 0,
+            title: game.title,
+            price: toRon(game.salePrice),
+            regularPrice: toRon(game.normalPrice),
+            discount: Math.round(Number(game.savings)),
             image: game.steamAppID ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.steamAppID}/header.jpg` : game.thumb,
             fallbackImage: game.thumb,
-            // cheapestDealID is already URL-encoded by CheapShark.
-            url: `https://www.cheapshark.com/redirect?dealID=${game.cheapestDealID}`,
+            // CheapShark's deal ids are already URL-encoded.
+            url: `https://www.cheapshark.com/redirect?dealID=${game.dealID}`,
         })),
         page,
         totalPages,
         total: sorted.length,
     });
+});
+
+// GET /api/catalogue/genres → the genres the search can filter by
+router.get('/genres', (req, res) => {
+    res.json(GENRES);
 });
 
 // GET /api/catalogue/steam/400 → one game's details from the Steam store
