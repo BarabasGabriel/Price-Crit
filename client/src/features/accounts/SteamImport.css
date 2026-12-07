@@ -1,0 +1,84 @@
+/* Under the wishlists. One row: mark, profile link, alert choice, button. Wraps on narrow screens. */
+.steam-import {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+    margin: 24px 0 40px;
+    padding: 16px 20px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.steam-mark {
+    align-self: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.steam-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 260px;
+    min-width: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.steam-alert {
+    flex: 0 1 220px;
+}
+
+.steam-field input,
+.steam-field select {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 400;
+    font-size: 0.95rem;
+}
+
+    .steam-field input:focus,
+    .steam-field select:focus {
+        outline: none;
+        border-color: var(--accent);
+    }
+
+.steam-button {
+    padding: 9px 22px;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+    .steam-button:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+
+.steam-message {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text);
+}
+
+.steam-error {
+    color: var(--accent);
+}
