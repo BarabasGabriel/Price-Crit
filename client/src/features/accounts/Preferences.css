@@ -1,0 +1,136 @@
+/* Sits under the account card, the same width. */
+.prefs {
+    max-width: 480px;
+    margin: -16px auto 40px;
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+    .prefs h2 {
+        margin: 0;
+        font-size: 1.2rem;
+    }
+
+.prefs-group {
+    margin: 0;
+    padding: 0;
+    border: none;
+    min-width: 0;
+}
+
+    .prefs-group legend {
+        padding: 0;
+        margin-bottom: 10px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+
+.prefs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 196px;
+    overflow-y: auto;
+}
+
+.prefs-chip {
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+    .prefs-chip:hover {
+        border-color: var(--accent);
+    }
+
+.prefs-chip-on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+/* Three options in one bar; the picked one is filled. */
+.prefs-segments {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 4px;
+    gap: 4px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+}
+
+.prefs-segment {
+    padding: 8px 6px;
+    border-radius: 7px;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+    .prefs-segment input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .prefs-segment:has(input:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+    }
+
+.prefs-segment-on {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 15%, transparent);
+}
+
+.prefs-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.prefs-note {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.prefs-error {
+    color: var(--accent);
+}
+
+.prefs-save {
+    padding: 9px 22px;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+    .prefs-save:disabled {
+        opacity: 0.6;
+    }
+
+@media (max-width: 520px) {
+    .prefs {
+        padding: 22px 18px;
+    }
+}
