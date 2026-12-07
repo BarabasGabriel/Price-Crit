@@ -4,6 +4,10 @@ import { Router } from 'express';
 import db from './db.js';
 import { startSnapshotTimer } from './snapshot.js';
 import { toDailyLows } from './history.js';
+import { findNewLows } from './lows.js';
+import { cheapSharkGet } from '../catalogue/cheapshark.js';
+import { getUsdToRon } from '../catalogue/exchangeRate.js';
+import { toStoreMap } from '../catalogue/gamePage.js';
 
 const router = Router();
 
@@ -37,6 +41,23 @@ router.get('/game/:gameId', (req, res) => {
     const gameId = Number(req.params.gameId);
     if (!Number.isInteger(gameId) || gameId <= 0) return res.status(400).json({ error: 'That game id is not valid.' });
     res.json(toDailyLows(savedPrices.all(gameId)));
+});
+
+// GET /api/price-history/lows → games that reached a new all-time low in the last 7 days
+// The games come from CheapShark's newest and biggest deals; each is checked against its all-time low.
+router.get('/lows', async (req, res) => {
+    const [recent, biggest, stores, rate] = await Promise.all([
+        cheapSharkGet('deals', { sortBy: 'Recent', onSale: '1', pageSize: '60' }),
+        cheapSharkGet('deals', { sortBy: 'Savings', onSale: '1', pageSize: '60' }).catch(() => []),
+        cheapSharkGet('stores', {}).then(toStoreMap),
+        getUsdToRon().catch(() => null),
+    ]);
+    const ids = [...new Set([...recent, ...biggest].map((deal) => deal.gameID))];
+    // CheapShark looks up at most 25 games per request.
+    const batches = [];
+    for (let start = 0; start < ids.length; start += 25) batches.push(ids.slice(start, start + 25));
+    const answers = await Promise.all(batches.map((batch) => cheapSharkGet('games', { ids: batch.join(',') }).catch(() => ({}))));
+    res.json(findNewLows(Object.assign({}, ...answers), stores, rate));
 });
 
 // The daily price snapshot runs while the API is running.

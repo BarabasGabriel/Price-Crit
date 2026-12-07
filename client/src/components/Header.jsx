@@ -33,6 +33,13 @@ export default function Header({ currentView, onViewChange, currentUser }) {
                     </button>
                     <button
                         type="button"
+                        className={`nav-button ${currentView === 'lows' ? 'active' : ''}`}
+                        onClick={() => onViewChange?.('lows')}
+                    >
+                        Lows
+                    </button>
+                    <button
+                        type="button"
                         className={`nav-button ${currentView === 'wishlists' ? 'active' : ''}`}
                         onClick={() => onViewChange?.('wishlists')}
                     >
