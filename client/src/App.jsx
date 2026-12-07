@@ -10,6 +10,7 @@ import WishlistButton from './features/accounts/WishlistButton.jsx';
 import { loadSession, saveSession } from './features/accounts/session.js';
 import { logoutUser } from './features/accounts/authApi.js';
 import Preferences from './features/accounts/Preferences.jsx';
+import SteamImport from './features/accounts/SteamImport.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -33,6 +34,8 @@ function openView(view) {
 export default function App() {
     const [currentView, setCurrentView] = useState(viewFromUrl);
     const [currentUser, setCurrentUser] = useState(() => loadSession()?.user ?? null);
+    // Changing this reloads the wishlists after a Steam import.
+    const [wishlistsVersion, setWishlistsVersion] = useState(0);
     const path = window.location.pathname;
     const gameMatch = path.match(/^\/game\/(\d+)\/?$/);
 
@@ -84,7 +87,10 @@ export default function App() {
                 )}
                 {currentView === 'wishlists' && (
                     currentUser ? (
-                        <Wishlists />
+                        <>
+                            <Wishlists key={wishlistsVersion} />
+                            <SteamImport onImported={() => setWishlistsVersion((version) => version + 1)} />
+                        </>
                     ) : (
                         <section className="signin-prompt">
                             <h2>Your wishlists</h2>

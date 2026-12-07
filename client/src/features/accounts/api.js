@@ -104,3 +104,14 @@ export async function savePreferencesApi(preferences) {
     if (!res.ok) throw new Error('Failed to save preferences');
     return res.json();
 }
+
+export async function importSteamWishlistApi(profile, alertType) {
+    const res = await fetch('/api/accounts/wishlists/import-steam', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ profile, alertType }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Steam didn't answer. Try again in a minute.");
+    return data;
+}

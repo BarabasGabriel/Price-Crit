@@ -25,6 +25,7 @@ import {
 import { createSession, getSessionUserId, deleteSession } from './sessions.js';
 import { checkAlerts, getNotifications, markNotificationsRead, startAlertTimer } from './alerts.js';
 import { getPreferences, savePreferences } from './preferences.js';
+import { readSteamWishlist } from './steamImport.js';
 
 const router = Router();
 
@@ -242,6 +243,32 @@ router.post('/wishlists', (req, res) => {
     }
     const created = createWishlist(name, req.userId);
     res.status(201).json(created);
+});
+
+// POST { "profile": "https://steamcommunity.com/id/name", "alertType": "discount" }
+// → copies a public Steam wishlist into the signed-in account's "Steam wishlist" list (5.7)
+const IMPORT_ERRORS = {
+    profile: 'That Steam profile was not found. Paste the link to your Steam profile.',
+    wishlist: "Steam didn't answer. Try again in a minute.",
+    empty: 'That wishlist is empty or private. In Steam, set Game details to Public.',
+};
+
+router.post('/wishlists/import-steam', async (req, res) => {
+    let result;
+    try {
+        result = await readSteamWishlist(req.body?.profile);
+    } catch (error) {
+        return res.status(400).json({ error: IMPORT_ERRORS[error.message] ?? IMPORT_ERRORS.wishlist });
+    }
+
+    const lists = getAllWishlists(req.userId);
+    const list = lists.find((item) => item.name === 'Steam wishlist') ?? createWishlist('Steam wishlist', req.userId);
+    const alertType = ['low', 'discount'].includes(req.body?.alertType) ? req.body.alertType : null;
+    for (const game of result.games) {
+        addGameToWishlist(list.id, { ...game, alertType: alertType ?? 'target', targetPrice: null });
+    }
+    checkAlerts();
+    res.status(201).json({ listId: list.id, added: result.games.length, missing: result.missing, skipped: result.skipped });
 });
 
 // GET single wishlist
