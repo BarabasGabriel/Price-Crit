@@ -4,6 +4,8 @@ import { Router } from 'express';
 import { cheapSharkGet } from './cheapshark.js';
 import { getUsdToRon } from './exchangeRate.js';
 import { getSteamDetails } from './steam.js';
+import { toGamePage, toStoreMap } from './gamePage.js';
+import db from '../price-history/db.js';
 
 const router = Router();
 
@@ -53,6 +55,7 @@ router.get('/results', async (req, res) => {
     res.json({
         results: pageItems.map((game) => ({
             id: game.gameID,
+            gameId: game.gameID,
             title: game.external,
             price: toRon(game.cheapest),
             regularPrice: toRon(game.cheapest),
@@ -75,6 +78,40 @@ router.get('/steam/:appId', async (req, res) => {
     const details = await getSteamDetails(appId);
     if (!details) return res.status(404).json({ error: 'No Steam page was found for this game.' });
     res.json(details);
+});
+
+// A game counts as tracked once someone opens its page, so the daily price job saves its price (F2-02).
+const markTracked = db.prepare(`
+    INSERT INTO games (cheapshark_game_id, steam_app_id, title, tracked) VALUES (?, ?, ?, 1)
+    ON CONFLICT (cheapshark_game_id) DO UPDATE SET tracked = 1, title = excluded.title
+`);
+
+// GET /api/catalogue/game/612 → everything the game page shows: Steam details, the price in every store, editions
+router.get('/game/:gameId', async (req, res) => {
+    const gameId = Number(req.params.gameId);
+    if (!Number.isInteger(gameId) || gameId <= 0) return res.status(400).json({ error: 'That game id is not valid.' });
+
+    const [lookup, stores, rate] = await Promise.all([
+        cheapSharkGet('games', { id: String(gameId) }),
+        cheapSharkGet('stores', {}).then(toStoreMap),
+        getUsdToRon().catch(() => null),
+    ]);
+    if (!lookup?.info) return res.status(404).json({ error: 'This game was not found.' });
+
+    const steamAppId = lookup.info.steamAppID ? Number(lookup.info.steamAppID) : null;
+    const [details, related] = await Promise.all([
+        steamAppId ? getSteamDetails(steamAppId).catch(() => null) : null,
+        cheapSharkGet('games', { title: lookup.info.title, limit: '20' }).catch(() => []),
+    ]);
+
+    try {
+        markTracked.run(gameId, steamAppId, lookup.info.title);
+    } catch (error) {
+        // Two CheapShark games can share a Steam id; the page still works without tracking.
+        console.error(error.message);
+    }
+
+    res.json(toGamePage({ gameId, lookup, stores, rate, details, related }));
 });
 
 // Example: the stores CheapShark tracks → GET /api/catalogue/stores

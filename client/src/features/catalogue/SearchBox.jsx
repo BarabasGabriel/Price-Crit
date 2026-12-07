@@ -37,7 +37,16 @@ export default function SearchBox() {
     const showList = open && text.trim().length >= 2;
 
     return (
-        <form className="search" role="search" action="/search" onSubmit={(event) => event.preventDefault()}>
+        <form
+            className="search"
+            role="search"
+            action="/search"
+            onSubmit={(event) => {
+                event.preventDefault();
+                const title = text.trim();
+                if (title) window.location.assign(`/search?title=${encodeURIComponent(title)}`);
+            }}
+        >
             <input
                 type="search"
                 name="title"
@@ -56,7 +65,7 @@ export default function SearchBox() {
                     {!failed && suggestions.length === 0 && <li className="search-message">No games found.</li>}
                     {suggestions.map((game) => (
                         <li key={game.id}>
-                            <a href={`/search?title=${encodeURIComponent(game.title)}`} className="search-suggestion">
+                            <a href={`/game/${game.id}`} className="search-suggestion">
                                 <span className="search-title">{game.title}</span>
                                 {game.cheapestRon !== null && <span className="search-price">from {ron.format(game.cheapestRon)}</span>}
                             </a>

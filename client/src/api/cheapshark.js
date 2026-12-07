@@ -10,6 +10,7 @@ export async function getDeals(params) {
 
     return deals.map((deal) => ({
         id: deal.dealID,
+        gameId: deal.gameID,
         title: deal.title,
         price: deal.salePriceRon,
         regularPrice: deal.normalPriceRon,

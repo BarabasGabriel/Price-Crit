@@ -20,6 +20,7 @@ export default function Header({ currentView, onViewChange, currentUser }) {
                 </svg>
                 Price Crit
             </a>
+            <SearchBox />
             <div className="header-nav">
                 <nav className="nav-links">
                     <button
