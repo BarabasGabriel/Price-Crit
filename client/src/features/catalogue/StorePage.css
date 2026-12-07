@@ -1,0 +1,183 @@
+.store {
+    padding-top: 16px;
+    padding-bottom: 48px;
+}
+
+.store-message {
+    padding-top: 24px;
+    color: var(--muted);
+}
+
+.store-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 8px 0 20px;
+}
+
+.store-logo {
+    width: 56px;
+    height: 56px;
+    padding: 8px;
+    object-fit: contain;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+
+.store-head h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    letter-spacing: -0.03em;
+}
+
+/* Sort choices as tabs over the list. */
+.store-sorts {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+}
+
+.store-sort {
+    padding: 10px 14px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+    .store-sort:hover {
+        color: var(--text);
+    }
+
+.store-sort-on {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+}
+
+/* One deal per row: picture, title, rating, discount, price. */
+.store-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.store-row {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 48px 64px 200px;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    border-radius: 8px;
+}
+
+    .store-row:hover {
+        background: var(--surface);
+    }
+
+.store-thumb {
+    width: 120px;
+    aspect-ratio: 184 / 69;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--cover);
+    display: block;
+}
+
+.store-title {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.store-rating {
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-align: right;
+}
+
+.store-discount {
+    justify-self: end;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--deal-bg);
+    color: var(--deal-text);
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+    .store-discount:empty {
+        display: none;
+    }
+
+.store-price {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+    .store-price s {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+.store-more {
+    display: block;
+    margin: 24px auto 0;
+    padding: 9px 24px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .store-more:hover {
+        border-color: var(--accent);
+    }
+
+@media (max-width: 640px) {
+    .store-row {
+        grid-template-columns: 88px minmax(0, 1fr) auto;
+        grid-template-areas:
+            'thumb title title'
+            'thumb discount price';
+        gap: 4px 12px;
+    }
+
+    .store-thumb {
+        grid-area: thumb;
+        width: 88px;
+    }
+
+    .store-title {
+        grid-area: title;
+        white-space: normal;
+    }
+
+    .store-rating {
+        display: none;
+    }
+
+    .store-discount {
+        grid-area: discount;
+        justify-self: start;
+    }
+
+    .store-price {
+        grid-area: price;
+    }
+}

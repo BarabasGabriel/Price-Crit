@@ -102,10 +102,10 @@ export default function GamePage({ gameId, renderActions, renderHistory }) {
                         <ol className="offer-list">
                             {game.offers.map((offer, index) => (
                                 <li key={offer.storeId} className={`offer${index === 0 ? ' offer-best' : ''}`}>
-                                    <span className="offer-store">
+                                    <a className="offer-store" href={`/store/${offer.storeId}`}>
                                         {offer.storeLogo && <img src={offer.storeLogo} alt="" width="20" height="20" />}
                                         {offer.storeName}
-                                    </span>
+                                    </a>
                                     <span className="offer-price">
                                         <strong>{price(offer.price)}</strong>
                                         {offer.discount > 0 && <s>{price(offer.regularPrice)}</s>}

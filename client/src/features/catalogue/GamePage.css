@@ -171,7 +171,12 @@
     gap: 10px;
     font-weight: 600;
     min-width: 0;
+    text-decoration: none;
 }
+
+    .offer-store:hover {
+        text-decoration: underline;
+    }
 
     .offer-store img {
         flex: none;
