@@ -81,6 +81,17 @@ describe('Wishlist service', () => {
         assert.equal(l2.items[0].title, 'Hades II');
     });
 
+    it('each account sees only its own wishlists', () => {
+        const first = getAllWishlists('user-a');
+        assert.equal(first.length, 1);
+        assert.equal(first[0].name, 'My Wishlist');
+
+        createWishlist('Racing', 'user-a');
+        assert.equal(getAllWishlists('user-a').length, 2);
+        assert.equal(getAllWishlists('user-b').length, 1);
+        assert.ok(getAllWishlists('user-b').every((list) => list.ownerId === 'user-b'));
+    });
+
     it('removes a game and deletes a wishlist', () => {
         const list = createWishlist('Temp');
         const item = addGameToWishlist(list.id, { title: 'Doom' });

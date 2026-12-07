@@ -22,8 +22,28 @@ import {
     resetPassword,
     updateUserProfile,
 } from './userDb.js';
+import { createSession, getSessionUserId, deleteSession } from './sessions.js';
 
 const router = Router();
+
+function tokenFrom(req) {
+    const header = req.get('authorization') ?? '';
+    return header.startsWith('Bearer ') ? header.slice(7) : null;
+}
+
+// Wishlist routes need a signed-in account; req.userId is who is asking.
+function requireUser(req, res, next) {
+    const userId = getSessionUserId(tokenFrom(req));
+    if (!userId) return res.status(401).json({ error: 'Sign in to use wishlists.' });
+    req.userId = userId;
+    next();
+}
+
+// A wishlist is found only if it belongs to the account asking for it.
+function ownWishlist(req, id) {
+    const wishlist = getWishlistById(id);
+    return wishlist && wishlist.ownerId === req.userId ? wishlist : null;
+}
 
 // ==================== USER ACCOUNTS & EMAIL VERIFICATION (5.1) ====================
 
@@ -48,6 +68,7 @@ router.post('/register', (req, res) => {
 
         res.status(201).json({
             message: 'Account created successfully. Please verify your email.',
+            token: createSession(user.id),
             user: {
                 id: user.id,
                 email: user.email,
@@ -117,8 +138,16 @@ router.post('/login', (req, res) => {
 
     res.json({
         message: 'Login successful.',
+        token: createSession(user.id),
         user,
     });
+});
+
+// POST /api/accounts/logout - End this sign-in
+router.post('/logout', (req, res) => {
+    const token = tokenFrom(req);
+    if (token) deleteSession(token);
+    res.json({ ok: true });
 });
 
 // ==================== PASSWORD RESET & PROFILE EDIT (5.2) ====================
@@ -196,10 +225,11 @@ router.get('/profile/:id', (req, res) => {
 
 // ==================== MULTIPLE WISHLISTS & GAME MANAGEMENT (5.3) ====================
 
-// GET all wishlists
+router.use('/wishlists', requireUser);
+
+// GET all wishlists of the signed-in account
 router.get('/wishlists', (req, res) => {
-    const wishlists = getAllWishlists();
-    res.json(wishlists);
+    res.json(getAllWishlists(req.userId));
 });
 
 // POST create a new wishlist
@@ -208,13 +238,13 @@ router.post('/wishlists', (req, res) => {
     if (!name || !name.trim()) {
         return res.status(400).json({ error: 'Wishlist name is required' });
     }
-    const created = createWishlist(name);
+    const created = createWishlist(name, req.userId);
     res.status(201).json(created);
 });
 
 // GET single wishlist
 router.get('/wishlists/:id', (req, res) => {
-    const wishlist = getWishlistById(req.params.id);
+    const wishlist = ownWishlist(req, req.params.id);
     if (!wishlist) {
         return res.status(404).json({ error: 'Wishlist not found' });
     }
@@ -227,19 +257,18 @@ router.patch('/wishlists/:id', (req, res) => {
     if (!name || !name.trim()) {
         return res.status(400).json({ error: 'Wishlist name is required' });
     }
-    const updated = renameWishlist(req.params.id, name);
-    if (!updated) {
+    if (!ownWishlist(req, req.params.id)) {
         return res.status(404).json({ error: 'Wishlist not found' });
     }
-    res.json(updated);
+    res.json(renameWishlist(req.params.id, name));
 });
 
 // DELETE wishlist
 router.delete('/wishlists/:id', (req, res) => {
-    const success = deleteWishlist(req.params.id);
-    if (!success) {
+    if (!ownWishlist(req, req.params.id)) {
         return res.status(404).json({ error: 'Wishlist not found' });
     }
+    deleteWishlist(req.params.id);
     res.json({ ok: true });
 });
 
@@ -248,6 +277,9 @@ router.post('/wishlists/:id/games', (req, res) => {
     const { title, image, currentPrice, regularPrice, targetPrice, note, url, gameId } = req.body;
     if (!title) {
         return res.status(400).json({ error: 'Game title is required' });
+    }
+    if (!ownWishlist(req, req.params.id)) {
+        return res.status(404).json({ error: 'Wishlist not found' });
     }
     const item = addGameToWishlist(req.params.id, {
         title,
@@ -259,20 +291,13 @@ router.post('/wishlists/:id/games', (req, res) => {
         url,
         gameId,
     });
-    if (!item) {
-        return res.status(404).json({ error: 'Wishlist not found' });
-    }
     res.status(201).json(item);
 });
 
 // PATCH update game in wishlist (targetPrice, note)
 router.patch('/wishlists/:id/games/:itemId', (req, res) => {
     const { targetPrice, note, currentPrice } = req.body;
-    const item = updateGameInWishlist(req.params.id, req.params.itemId, {
-        targetPrice,
-        note,
-        currentPrice,
-    });
+    const item = ownWishlist(req, req.params.id) && updateGameInWishlist(req.params.id, req.params.itemId, { targetPrice, note, currentPrice });
     if (!item) {
         return res.status(404).json({ error: 'Wishlist or game item not found' });
     }
@@ -281,7 +306,7 @@ router.patch('/wishlists/:id/games/:itemId', (req, res) => {
 
 // DELETE remove game from wishlist
 router.delete('/wishlists/:id/games/:itemId', (req, res) => {
-    const success = removeGameFromWishlist(req.params.id, req.params.itemId);
+    const success = ownWishlist(req, req.params.id) && removeGameFromWishlist(req.params.id, req.params.itemId);
     if (!success) {
         return res.status(404).json({ error: 'Wishlist or game item not found' });
     }
@@ -294,7 +319,10 @@ router.post('/wishlists/:id/games/:itemId/move', (req, res) => {
     if (!targetWishlistId) {
         return res.status(400).json({ error: 'targetWishlistId is required' });
     }
-    const item = moveGameBetweenWishlists(req.params.id, targetWishlistId, req.params.itemId);
+    const item =
+        ownWishlist(req, req.params.id) &&
+        ownWishlist(req, targetWishlistId) &&
+        moveGameBetweenWishlists(req.params.id, targetWishlistId, req.params.itemId);
     if (!item) {
         return res.status(404).json({ error: 'Failed to move game: check source/target list or item' });
     }

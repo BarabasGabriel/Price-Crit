@@ -252,7 +252,7 @@ export default function Wishlists() {
                                 />
                             </div>
                             <div className="form-group">
-                                <label>Target Price ($)</label>
+                                <label>Target Price (RON)</label>
                                 <input
                                     type="number"
                                     step="0.01"
@@ -264,7 +264,7 @@ export default function Wishlists() {
                                 />
                             </div>
                             <div className="form-group">
-                                <label>Current Price ($)</label>
+                                <label>Current Price (RON)</label>
                                 <input
                                     type="number"
                                     step="0.01"
