@@ -13,6 +13,7 @@ import Preferences from './features/accounts/Preferences.jsx';
 import SteamImport from './features/accounts/SteamImport.jsx';
 import StorePage from './features/catalogue/StorePage.jsx';
 import DeleteAccount from './features/accounts/DeleteAccount.jsx';
+import HistoricLows from './features/price-history/HistoricLows.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -21,7 +22,7 @@ const SHELVES = [
     { title: 'Free to keep', query: { upperPrice: '0' } },
 ];
 
-const VIEWS = ['deals', 'wishlists', 'account'];
+const VIEWS = ['deals', 'lows', 'wishlists', 'account'];
 
 function viewFromUrl() {
     const view = new URLSearchParams(window.location.search).get('view');
@@ -97,6 +98,7 @@ export default function App() {
                         <Shelf key={shelf.title} title={shelf.title} query={shelf.query} />
                     ))
                 )}
+                {currentView === 'lows' && <HistoricLows />}
                 {currentView === 'wishlists' && (
                     currentUser ? (
                         <>

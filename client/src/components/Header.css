@@ -66,8 +66,23 @@
         padding: 12px 16px;
     }
 
+    /* Phones: logo, bell and theme on the first row, the tabs on the second, search on the third. */
+    .header-nav {
+        display: contents;
+    }
+
+    .brand {
+        margin-right: auto;
+    }
+
+    .nav-links {
+        order: 2;
+        flex-basis: 100%;
+    }
+
     .nav-button {
-        padding: 6px 10px;
+        flex: 1;
+        padding: 6px 4px;
     }
 
     .header .search {

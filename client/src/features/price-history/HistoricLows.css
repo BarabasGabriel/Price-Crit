@@ -1,0 +1,120 @@
+.lows {
+    padding-bottom: 48px;
+}
+
+.lows-heading {
+    margin: 8px 0 24px;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    letter-spacing: -0.03em;
+}
+
+.lows-message {
+    color: var(--muted);
+}
+
+/* A timeline: the day on the left, that day's lows on the right. */
+.lows-day {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 24px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+}
+
+.lows-date {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    margin: 6px 0 0;
+    font-size: 0.95rem;
+    color: var(--muted);
+}
+
+.lows-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.low {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    text-decoration: none;
+}
+
+    .low:hover {
+        border-color: var(--accent);
+    }
+
+.low-thumb {
+    width: 112px;
+    aspect-ratio: 184 / 69;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--cover);
+    display: block;
+}
+
+.low-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.low-title {
+    font-weight: 650;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.low-where {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+    .low-where strong {
+        color: var(--text);
+    }
+
+.low-discount {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--deal-bg);
+    color: var(--deal-text);
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+@media (max-width: 720px) {
+    .lows-day {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .lows-date {
+        position: static;
+    }
+
+    .lows-list {
+        grid-template-columns: 1fr;
+    }
+
+    .low {
+        grid-template-columns: 88px minmax(0, 1fr) auto;
+    }
+
+    .low-thumb {
+        width: 88px;
+    }
+}
