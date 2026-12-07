@@ -6,6 +6,9 @@ import AccountAuth from './features/accounts/AccountAuth.jsx';
 import SearchResults from './features/catalogue/SearchResults.jsx';
 import GamePage from './features/catalogue/GamePage.jsx';
 import PriceHistory from './features/price-history/PriceHistory.jsx';
+import WishlistButton from './features/accounts/WishlistButton.jsx';
+import { loadSession, saveSession } from './features/accounts/session.js';
+import { logoutUser } from './features/accounts/authApi.js';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -28,9 +31,20 @@ function openView(view) {
 
 export default function App() {
     const [currentView, setCurrentView] = useState(viewFromUrl);
-    const [currentUser, setCurrentUser] = useState(null);
+    const [currentUser, setCurrentUser] = useState(() => loadSession()?.user ?? null);
     const path = window.location.pathname;
     const gameMatch = path.match(/^\/game\/(\d+)\/?$/);
+
+    // Signing in saves the account in the browser; signing out removes it.
+    const changeUser = (user) => {
+        if (user) {
+            const session = loadSession();
+            if (session) saveSession({ ...session, user });
+        } else {
+            logoutUser();
+        }
+        setCurrentUser(user);
+    };
 
     if (path === '/search') {
         return (
@@ -45,7 +59,11 @@ export default function App() {
         return (
             <>
                 <Header onViewChange={openView} currentUser={currentUser} />
-                <GamePage gameId={Number(gameMatch[1])} renderHistory={(game) => <PriceHistory game={game} />} />
+                <GamePage
+                    gameId={Number(gameMatch[1])}
+                    renderActions={(game) => <WishlistButton game={game} signedIn={Boolean(currentUser)} />}
+                    renderHistory={(game) => <PriceHistory game={game} />}
+                />
             </>
         );
     }
@@ -64,12 +82,22 @@ export default function App() {
                     ))
                 )}
                 {currentView === 'wishlists' && (
-                    <Wishlists />
+                    currentUser ? (
+                        <Wishlists />
+                    ) : (
+                        <section className="signin-prompt">
+                            <h2>Your wishlists</h2>
+                            <p>Sign in to save games and get an alert when they drop to your price.</p>
+                            <button type="button" className="wish-save" onClick={() => setCurrentView('account')}>
+                                Sign in
+                            </button>
+                        </section>
+                    )
                 )}
                 {currentView === 'account' && (
                     <AccountAuth
                         currentUser={currentUser}
-                        onUserChange={setCurrentUser}
+                        onUserChange={changeUser}
                     />
                 )}
             </main>

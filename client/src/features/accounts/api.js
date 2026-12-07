@@ -1,8 +1,9 @@
 // F3 – Accounts, wishlists and alerts · Bujor David Marian
-// API client for wishlists
+// API client for wishlists. Every request carries the signed-in account's token.
+import { authHeaders } from './session.js';
 
 export async function fetchWishlists() {
-    const res = await fetch('/api/accounts/wishlists');
+    const res = await fetch('/api/accounts/wishlists', { headers: authHeaders() });
     if (!res.ok) throw new Error('Failed to load wishlists');
     return res.json();
 }
@@ -10,7 +11,7 @@ export async function fetchWishlists() {
 export async function createWishlistApi(name) {
     const res = await fetch('/api/accounts/wishlists', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ name }),
     });
     if (!res.ok) throw new Error('Failed to create wishlist');
@@ -20,7 +21,7 @@ export async function createWishlistApi(name) {
 export async function renameWishlistApi(id, name) {
     const res = await fetch(`/api/accounts/wishlists/${encodeURIComponent(id)}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ name }),
     });
     if (!res.ok) throw new Error('Failed to rename wishlist');
@@ -30,6 +31,7 @@ export async function renameWishlistApi(id, name) {
 export async function deleteWishlistApi(id) {
     const res = await fetch(`/api/accounts/wishlists/${encodeURIComponent(id)}`, {
         method: 'DELETE',
+        headers: authHeaders(),
     });
     if (!res.ok) throw new Error('Failed to delete wishlist');
     return res.json();
@@ -38,7 +40,7 @@ export async function deleteWishlistApi(id) {
 export async function addGameToWishlistApi(listId, game) {
     const res = await fetch(`/api/accounts/wishlists/${encodeURIComponent(listId)}/games`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(game),
     });
     if (!res.ok) throw new Error('Failed to add game to wishlist');
@@ -48,7 +50,7 @@ export async function addGameToWishlistApi(listId, game) {
 export async function updateGameInWishlistApi(listId, itemId, updates) {
     const res = await fetch(`/api/accounts/wishlists/${encodeURIComponent(listId)}/games/${encodeURIComponent(itemId)}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(updates),
     });
     if (!res.ok) throw new Error('Failed to update game');
@@ -58,6 +60,7 @@ export async function updateGameInWishlistApi(listId, itemId, updates) {
 export async function removeGameFromWishlistApi(listId, itemId) {
     const res = await fetch(`/api/accounts/wishlists/${encodeURIComponent(listId)}/games/${encodeURIComponent(itemId)}`, {
         method: 'DELETE',
+        headers: authHeaders(),
     });
     if (!res.ok) throw new Error('Failed to remove game');
     return res.json();
@@ -66,7 +69,7 @@ export async function removeGameFromWishlistApi(listId, itemId) {
 export async function moveGameBetweenWishlistsApi(sourceListId, targetWishlistId, itemId) {
     const res = await fetch(`/api/accounts/wishlists/${encodeURIComponent(sourceListId)}/games/${encodeURIComponent(itemId)}/move`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ targetWishlistId }),
     });
     if (!res.ok) throw new Error('Failed to move game');

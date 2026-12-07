@@ -1,16 +1,20 @@
 // F3 – Accounts, wishlists and alerts · Bujor David Marian
-// JSON file-based database for wishlists and wishlist items
+// JSON file-based database for wishlists and wishlist items. Each wishlist belongs to one account (ownerId).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(here, '../../../../data');
-const dbFile = process.env.WISHLISTS_DB_FILE ?? join(dataDir, 'wishlists.json');
-
-mkdirSync(dirname(dbFile), { recursive: true });
+// Read the file name on every call, so the tests can point it at their own file.
+function getDbFile() {
+    const file = process.env.WISHLISTS_DB_FILE ?? join(dataDir, 'wishlists.json');
+    mkdirSync(dirname(file), { recursive: true });
+    return file;
+}
 
 function loadData() {
+    const dbFile = getDbFile();
     if (!existsSync(dbFile)) {
         const initial = {
             wishlists: [
@@ -34,12 +38,30 @@ function loadData() {
 }
 
 function saveData(data) {
-    writeFileSync(dbFile, JSON.stringify(data, null, 2), 'utf8');
+    writeFileSync(getDbFile(), JSON.stringify(data, null, 2), 'utf8');
 }
 
-export function getAllWishlists() {
+function defaultWishlist(ownerId) {
+    return {
+        id: `list-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ownerId,
+        name: 'My Wishlist',
+        createdAt: new Date().toISOString(),
+        items: [],
+    };
+}
+
+// Every account sees only its own wishlists; a new account starts with one empty list.
+export function getAllWishlists(ownerId = null) {
     const data = loadData();
-    return data.wishlists;
+    const own = data.wishlists.filter((w) => (w.ownerId ?? null) === ownerId);
+    if (own.length === 0 && ownerId !== null) {
+        const created = defaultWishlist(ownerId);
+        data.wishlists.push(created);
+        saveData(data);
+        return [created];
+    }
+    return own;
 }
 
 export function getWishlistById(id) {
@@ -47,11 +69,12 @@ export function getWishlistById(id) {
     return data.wishlists.find((w) => w.id === id) || null;
 }
 
-export function createWishlist(name) {
+export function createWishlist(name, ownerId = null) {
     const data = loadData();
     const trimmedName = name?.trim() || 'Untitled List';
     const newWishlist = {
         id: `list-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ownerId,
         name: trimmedName,
         createdAt: new Date().toISOString(),
         items: [],
@@ -74,15 +97,11 @@ export function deleteWishlist(id) {
     const data = loadData();
     const index = data.wishlists.findIndex((w) => w.id === id);
     if (index === -1) return false;
-    data.wishlists.splice(index, 1);
-    // Ensure at least one wishlist exists if all are deleted
-    if (data.wishlists.length === 0) {
-        data.wishlists.push({
-            id: 'default',
-            name: 'My Wishlist',
-            createdAt: new Date().toISOString(),
-            items: [],
-        });
+    const [deleted] = data.wishlists.splice(index, 1);
+    // The owner always keeps at least one wishlist.
+    const ownerId = deleted.ownerId ?? null;
+    if (!data.wishlists.some((w) => (w.ownerId ?? null) === ownerId)) {
+        data.wishlists.push(ownerId === null ? { ...defaultWishlist(null), id: 'default' } : defaultWishlist(ownerId));
     }
     saveData(data);
     return true;
@@ -145,6 +164,9 @@ export function updateGameInWishlist(listId, itemId, updates) {
     }
     if (updates.currentPrice !== undefined) {
         item.currentPrice = Number(updates.currentPrice);
+    }
+    if (updates.regularPrice !== undefined) {
+        item.regularPrice = Number(updates.regularPrice);
     }
 
     saveData(data);

@@ -1,5 +1,6 @@
 // F3 – Accounts, wishlists and alerts · Bujor David Marian
 // API client for account registration, verification and login
+import { authHeaders, loadSession, saveSession } from './session.js';
 
 export async function registerUser({ email, username, password }) {
     const res = await fetch('/api/accounts/register', {
@@ -9,6 +10,7 @@ export async function registerUser({ email, username, password }) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to create account');
+    saveSession({ token: data.token, user: data.user });
     return data;
 }
 
@@ -38,7 +40,14 @@ export async function loginUser({ email, password }) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Login failed');
+    saveSession({ token: data.token, user: data.user });
     return data;
+}
+
+export async function logoutUser() {
+    if (!loadSession()) return;
+    await fetch('/api/accounts/logout', { method: 'POST', headers: authHeaders() }).catch(() => { });
+    saveSession(null);
 }
 
 export async function forgotPassword(email) {

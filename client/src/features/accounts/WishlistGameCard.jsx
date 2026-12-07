@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const ron = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' });
 
 export default function WishlistGameCard({
     item,
@@ -42,7 +42,7 @@ export default function WishlistGameCard({
             <div className="card-body">
                 <h3 className="card-title">
                     {item.url ? (
-                        <a href={item.url} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                        <a href={item.url} {...(item.url.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} style={{ textDecoration: 'none' }}>
                             {item.title}
                         </a>
                     ) : (
@@ -52,18 +52,18 @@ export default function WishlistGameCard({
 
                 <div className="card-prices">
                     {item.currentPrice !== null ? (
-                        <span className="current-price">{item.currentPrice === 0 ? 'Free' : usd.format(item.currentPrice)}</span>
+                        <span className="current-price">{item.currentPrice === 0 ? 'Free' : ron.format(item.currentPrice)}</span>
                     ) : (
                         <span className="current-price" style={{ color: 'var(--muted)' }}>No price data</span>
                     )}
                     {item.regularPrice && item.regularPrice > item.currentPrice && (
-                        <s style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>{usd.format(item.regularPrice)}</s>
+                        <s style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>{ron.format(item.regularPrice)}</s>
                     )}
                 </div>
 
                 <div className="target-price-tag">
                     {hasTargetPrice ? (
-                        <span>Target: <strong>{usd.format(item.targetPrice)}</strong></span>
+                        <span>Target: <strong>{ron.format(item.targetPrice)}</strong></span>
                     ) : (
                         <span style={{ color: 'var(--muted)', fontStyle: 'italic' }}>No target price</span>
                     )}
@@ -78,7 +78,7 @@ export default function WishlistGameCard({
                 {isEditing ? (
                     <form className="edit-game-form" onSubmit={handleSave}>
                         <div className="form-group">
-                            <label>Target Price ($)</label>
+                            <label>Target price (RON)</label>
                             <input
                                 type="number"
                                 step="0.01"
