@@ -82,7 +82,8 @@
 
     .nav-button {
         flex: 1;
-        padding: 6px 4px;
+        padding: 6px 2px;
+        font-size: 0.85rem;
     }
 
     .header .search {

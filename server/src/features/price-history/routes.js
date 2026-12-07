@@ -8,6 +8,7 @@ import { findNewLows } from './lows.js';
 import { cheapSharkGet } from '../catalogue/cheapshark.js';
 import { getUsdToRon } from '../catalogue/exchangeRate.js';
 import { toStoreMap } from '../catalogue/gamePage.js';
+import { biggestDrops, discountByStore } from './stats.js';
 
 const router = Router();
 
@@ -58,6 +59,17 @@ router.get('/lows', async (req, res) => {
     for (let start = 0; start < ids.length; start += 25) batches.push(ids.slice(start, start + 25));
     const answers = await Promise.all(batches.map((batch) => cheapSharkGet('games', { ids: batch.join(',') }).catch(() => ({}))));
     res.json(findNewLows(Object.assign({}, ...answers), stores, rate));
+});
+
+// GET /api/price-history/stats → the week's 10 biggest price drops and the average discount at each store,
+// worked out from CheapShark's 240 most recently changed deals.
+router.get('/stats', async (req, res) => {
+    const pages = await Promise.all(
+        [0, 1, 2, 3].map((page) => cheapSharkGet('deals', { sortBy: 'Recent', onSale: '1', pageSize: '60', pageNumber: String(page) }).catch(() => [])),
+    );
+    const [stores, rate] = await Promise.all([cheapSharkGet('stores', {}).then(toStoreMap), getUsdToRon().catch(() => null)]);
+    const deals = pages.flat();
+    res.json({ drops: biggestDrops(deals, stores, rate), stores: discountByStore(deals, stores), deals: deals.length });
 });
 
 // The daily price snapshot runs while the API is running.
