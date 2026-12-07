@@ -23,6 +23,7 @@ import {
     updateUserProfile,
 } from './userDb.js';
 import { createSession, getSessionUserId, deleteSession } from './sessions.js';
+import { checkAlerts, getNotifications, markNotificationsRead, startAlertTimer } from './alerts.js';
 
 const router = Router();
 
@@ -274,7 +275,7 @@ router.delete('/wishlists/:id', (req, res) => {
 
 // POST add game to wishlist
 router.post('/wishlists/:id/games', (req, res) => {
-    const { title, image, currentPrice, regularPrice, targetPrice, note, url, gameId } = req.body;
+    const { title, image, currentPrice, regularPrice, targetPrice, alertType, lowestPrice, note, url, gameId } = req.body;
     if (!title) {
         return res.status(400).json({ error: 'Game title is required' });
     }
@@ -287,20 +288,24 @@ router.post('/wishlists/:id/games', (req, res) => {
         currentPrice,
         regularPrice,
         targetPrice,
+        alertType,
+        lowestPrice,
         note,
         url,
         gameId,
     });
+    checkAlerts();
     res.status(201).json(item);
 });
 
-// PATCH update game in wishlist (targetPrice, note)
+// PATCH update game in wishlist (targetPrice, alertType, note)
 router.patch('/wishlists/:id/games/:itemId', (req, res) => {
-    const { targetPrice, note, currentPrice } = req.body;
-    const item = ownWishlist(req, req.params.id) && updateGameInWishlist(req.params.id, req.params.itemId, { targetPrice, note, currentPrice });
+    const { targetPrice, alertType, note, currentPrice } = req.body;
+    const item = ownWishlist(req, req.params.id) && updateGameInWishlist(req.params.id, req.params.itemId, { targetPrice, alertType, note, currentPrice });
     if (!item) {
         return res.status(404).json({ error: 'Wishlist or game item not found' });
     }
+    checkAlerts();
     res.json(item);
 });
 
@@ -328,5 +333,23 @@ router.post('/wishlists/:id/games/:itemId/move', (req, res) => {
     }
     res.json(item);
 });
+
+// ==================== PRICE ALERTS AND ON-SITE NOTIFICATIONS (5.4, 5.5) ====================
+
+router.use('/notifications', requireUser);
+
+// GET the signed-in account's notifications, newest first
+router.get('/notifications', (req, res) => {
+    res.json(getNotifications(req.userId));
+});
+
+// POST mark all of them as read
+router.post('/notifications/read', (req, res) => {
+    markNotificationsRead(req.userId);
+    res.json({ ok: true });
+});
+
+// Wishlisted games are checked against their target prices while the API is running.
+startAlertTimer();
 
 export default router;
