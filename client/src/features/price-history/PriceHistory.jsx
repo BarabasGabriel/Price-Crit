@@ -11,7 +11,17 @@ const WIDTH = 640;
 const HEIGHT = 220;
 const PAD = { top: 16, right: 16, bottom: 28, left: 48 };
 
-function Chart({ days, lowest }) {
+// The part of a sale that falls inside the chart, as the first and last day index it covers.
+function saleSpans(days, sales) {
+    return sales
+        .map((sale) => {
+            const inside = days.map((day, index) => (day.date >= sale.start && day.date <= sale.end ? index : -1)).filter((index) => index >= 0);
+            return inside.length ? { name: sale.name, first: inside[0], last: inside.at(-1) } : null;
+        })
+        .filter(Boolean);
+}
+
+function Chart({ days, lowest, sales }) {
     const [hover, setHover] = useState(null);
     const prices = days.map((day) => day.price);
     const low = Math.min(...prices, lowest ?? Infinity);
@@ -36,6 +46,9 @@ function Chart({ days, lowest }) {
     };
 
     const point = hover === null ? null : days[hover];
+    const spans = saleSpans(days, sales);
+    const step = (WIDTH - PAD.left - PAD.right) / (days.length - 1);
+    const saleOn = (index) => spans.find((span) => index >= span.first && index <= span.last);
 
     return (
         <div className="history-chart">
@@ -51,6 +64,18 @@ function Chart({ days, lowest }) {
                 {lowest !== null && (
                     <line className="history-low" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(lowest)} y2={y(lowest)} />
                 )}
+                {spans.map((span) => {
+                    const left = x(span.first);
+                    const right = Math.min(x(span.last) + step, WIDTH - PAD.right);
+                    return (
+                        <g key={span.name}>
+                            <rect className="history-sale" x={left} y={PAD.top} width={Math.max(right - left, 3)} height={HEIGHT - PAD.top - PAD.bottom} />
+                            <text className="history-sale-label" x={left + 6} y={PAD.top + 14}>
+                                {span.name.replace('Steam ', '')}
+                            </text>
+                        </g>
+                    );
+                })}
                 <path className="history-area" d={area} />
                 <path className="history-line" d={line} />
                 <text className="history-axis" x={PAD.left} y={HEIGHT - 8}>
@@ -72,6 +97,7 @@ function Chart({ days, lowest }) {
                     <span>
                         {point.store} · {shortDate.format(new Date(point.date))}
                     </span>
+                    {saleOn(hover) && <span>{saleOn(hover).name}</span>}
                 </div>
             )}
         </div>
@@ -80,6 +106,14 @@ function Chart({ days, lowest }) {
 
 export default function PriceHistory({ game }) {
     const [history, setHistory] = useState(null);
+    const [sales, setSales] = useState([]);
+
+    useEffect(() => {
+        fetch('/api/price-history/sales')
+            .then((response) => (response.ok ? response.json() : []))
+            .then(setSales)
+            .catch(() => { });
+    }, []);
 
     useEffect(() => {
         setHistory(null);
@@ -95,6 +129,8 @@ export default function PriceHistory({ game }) {
     const candidates = [game.cheapestEver, history.lowest].filter((item) => item && item.price !== null);
     const lowest = candidates.length ? candidates.reduce((a, b) => (b.price < a.price ? b : a)) : null;
     const verdict = getVerdict(game.offers[0]?.price ?? null, lowest?.price ?? null);
+    // A big sale on now, or starting within 30 days, helps decide whether to wait.
+    const nextSale = sales.find((sale) => sale.status === 'now' || (sale.status === 'upcoming' && sale.daysUntil <= 30));
 
     return (
         <section aria-labelledby="history-heading" className="history">
@@ -109,8 +145,14 @@ export default function PriceHistory({ game }) {
                 </div>
             )}
 
+            {nextSale && (
+                <p className="history-sale-note">
+                    {nextSale.status === 'now' ? `${nextSale.name} is on until ${longDate.format(new Date(nextSale.end))}.` : `${nextSale.name} starts in ${nextSale.daysUntil} ${nextSale.daysUntil === 1 ? 'day' : 'days'}, on ${longDate.format(new Date(nextSale.start))}.`}
+                </p>
+            )}
+
             {history.days.length >= 2 ? (
-                <Chart days={history.days} lowest={lowest?.price ?? null} />
+                <Chart days={history.days} lowest={lowest?.price ?? null} sales={sales} />
             ) : (
                 <p className="history-empty">
                     Tracking since {longDate.format(new Date(history.days[0]?.date ?? Date.now()))}.

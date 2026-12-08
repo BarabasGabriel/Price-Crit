@@ -9,6 +9,7 @@ import { cheapSharkGet } from '../catalogue/cheapshark.js';
 import { getUsdToRon } from '../catalogue/exchangeRate.js';
 import { toStoreMap } from '../catalogue/gamePage.js';
 import { biggestDrops, discountByStore } from './stats.js';
+import { salesCalendar } from './sales.js';
 
 const router = Router();
 
@@ -70,6 +71,11 @@ router.get('/stats', async (req, res) => {
     const [stores, rate] = await Promise.all([cheapSharkGet('stores', {}).then(toStoreMap), getUsdToRon().catch(() => null)]);
     const deals = pages.flat();
     res.json({ drops: biggestDrops(deals, stores, rate), stores: discountByStore(deals, stores), deals: deals.length });
+});
+
+// GET /api/price-history/sales → the big seasonal sales, with whether each is over, on now or to come
+router.get('/sales', (req, res) => {
+    res.json(salesCalendar());
 });
 
 // The daily price snapshot runs while the API is running.

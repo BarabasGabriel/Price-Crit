@@ -16,6 +16,7 @@ import DeleteAccount from './features/accounts/DeleteAccount.jsx';
 import HistoricLows from './features/price-history/HistoricLows.jsx';
 import DealStats from './features/price-history/DealStats.jsx';
 import EndingSoonShelf from './features/catalogue/EndingSoonShelf.jsx';
+import SalesCalendar from './features/price-history/SalesCalendar.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -107,7 +108,12 @@ export default function App() {
                     </>
                 )}
                 {currentView === 'lows' && <HistoricLows />}
-                {currentView === 'stats' && <DealStats />}
+                {currentView === 'stats' && (
+                    <>
+                        <DealStats />
+                        <SalesCalendar />
+                    </>
+                )}
                 {currentView === 'wishlists' && (
                     currentUser ? (
                         <>
