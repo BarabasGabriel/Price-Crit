@@ -1,0 +1,105 @@
+.sales {
+    margin-top: 24px;
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+    .sales h2 {
+        margin: 0 0 16px;
+        font-size: 1.1rem;
+    }
+
+/* Months across the top, one band per sale below, a line for today. */
+.sales-timeline {
+    margin-bottom: 18px;
+}
+
+.sales-months {
+    position: relative;
+    height: 18px;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+    .sales-months span {
+        position: absolute;
+        top: 0;
+        padding-left: 4px;
+        border-left: 1px solid var(--line);
+    }
+
+.sales-track {
+    position: relative;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--cover);
+}
+
+.sales-bar {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    border-radius: 4px;
+    background: var(--accent);
+}
+
+.sales-past {
+    background: color-mix(in srgb, var(--accent) 35%, var(--cover));
+}
+
+.sales-today {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--text);
+}
+
+.sales-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.sale {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+}
+
+.sale-name {
+    font-weight: 650;
+}
+
+.sale-dates {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.sale-status {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--cover);
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.sale-now .sale-status {
+    background: var(--deal-bg);
+    color: var(--deal-text);
+}
+
+.sale-past {
+    opacity: 0.6;
+}

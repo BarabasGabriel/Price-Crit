@@ -148,3 +148,21 @@
         border-color: var(--deal-bg);
     }
 }
+
+/* Big seasonal sales are shaded behind the line, with their name at the top. */
+.history-sale {
+    fill: color-mix(in srgb, var(--deal-bg) 45%, transparent);
+}
+
+.history-sale-label {
+    fill: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--font);
+}
+
+.history-sale-note {
+    margin: -4px 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
