@@ -7,6 +7,7 @@ import { getSteamDetails } from './steam.js';
 import { toGamePage, toStoreMap } from './gamePage.js';
 import { GENRES, applyFilters, cheapestPerGame, readFilters } from './filters.js';
 import { STORE_SORTS, toStore, toStoreDeals } from './storePage.js';
+import { endingSoon, getGiveaways } from './giveaways.js';
 import db from '../price-history/db.js';
 
 const router = Router();
@@ -149,6 +150,13 @@ router.get('/game/:gameId', async (req, res) => {
 
     res.json(toGamePage({ gameId, lookup, stores, rate, details, related }));
 });
+
+// GET /api/catalogue/ending-soon → free PC game giveaways, the ones ending first (home page shelf)
+router.get('/ending-soon', async (req, res) => {
+    const [giveaways, rate] = await Promise.all([getGiveaways(), getUsdToRon().catch(() => null)]);
+    res.json(endingSoon(giveaways, rate));
+});
+
 const STORE_PAGE_SIZE = 60;
 
 // GET /api/catalogue/store/7?sort=discount&page=0 → one store and the games it has on sale, 60 at a time

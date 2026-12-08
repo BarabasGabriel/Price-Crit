@@ -1,0 +1,15 @@
+/* The countdown replaces the discount badge: dark, so it reads as time, not as a price. */
+.ending-badge {
+    background: color-mix(in srgb, var(--text) 82%, transparent);
+    color: var(--bg);
+}
+
+.ending-store {
+    margin-left: auto;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
