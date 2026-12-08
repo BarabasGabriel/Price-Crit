@@ -15,6 +15,7 @@ import StorePage from './features/catalogue/StorePage.jsx';
 import DeleteAccount from './features/accounts/DeleteAccount.jsx';
 import HistoricLows from './features/price-history/HistoricLows.jsx';
 import DealStats from './features/price-history/DealStats.jsx';
+import EndingSoonShelf from './features/catalogue/EndingSoonShelf.jsx';
 
 const SHELVES = [
     { title: 'Biggest discounts', query: { sortBy: 'Savings', AAA: '1' } },
@@ -95,9 +96,15 @@ export default function App() {
             />
             <main className="page">
                 {currentView === 'deals' && (
-                    SHELVES.map((shelf) => (
-                        <Shelf key={shelf.title} title={shelf.title} query={shelf.query} />
-                    ))
+                    <>
+                        {SHELVES.slice(0, 2).map((shelf) => (
+                            <Shelf key={shelf.title} title={shelf.title} query={shelf.query} />
+                        ))}
+                        <EndingSoonShelf />
+                        {SHELVES.slice(2).map((shelf) => (
+                            <Shelf key={shelf.title} title={shelf.title} query={shelf.query} />
+                        ))}
+                    </>
                 )}
                 {currentView === 'lows' && <HistoricLows />}
                 {currentView === 'stats' && <DealStats />}
